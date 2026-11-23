@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="style.css">
+  <title>Chemical order</title>
+</head>
+<body>
+  <main>
+    <header class="header">
+      <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M9 6h14v20H9z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M13 12h6M13 16h6M13 20h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+      <div><h1>Chemical order</h1><p class="subtitle">Review details before sending</p></div>
+    </header>
+    <p id="status" role="status">Reading page…</p>
+    <form id="form">
+      <div class="section-heading"><h2>Product details</h2><span>REQUIRED</span></div>
+      <label>Chemical name<input id="name" required></label>
+      <label>CAS number<input id="cas" required></label>
+      <label id="options-label" hidden>Choose a displayed pack and price<select id="options"><option value="">Choose a pack, or enter one below</option></select></label>
+      <div class="pack-row"><label>Pack size<input id="pack" placeholder="25" required></label><label>Unit<select id="unit" required><option value="">Choose unit</option><option value="L">L</option><option value="mL">mL</option><option value="µL">µL</option><option value="kg">kg</option><option value="g">g</option><option value="mg">mg</option><option value="µg">µg</option><option value="other">Other…</option></select></label></div>
+      <label id="custom-unit-label" hidden>Other unit<input id="custom-unit" placeholder="e.g. mmol"></label>
+      <label>Number of packs<input id="quantity" type="number" min="1" step="1" value="1" required></label>
+      <label>Price per pack (USD, before tax)<input id="price" type="number" min="0" step="0.01" required></label>
+      <label>Location<input id="location" placeholder="e.g. your bench or room" required></label>
+      <label>Product link<input id="url" type="url" required></label>
+      <div class="section-heading preview-heading"><h2>Message preview</h2></div>
+      <label class="preview-label"><span class="sr-only">Message preview</span><textarea id="preview" readonly rows="4"></textarea></label>
+      <button id="send" type="submit">Send to Slack <span aria-hidden="true">→</span></button>
+    </form>
+    <details><summary>Slack connection</summary><div class="settings"><p>Set up your Slack app using the instructions in README, then enter its client ID and your channel ID.</p><label>Slack client ID<input id="clientId"></label><label>Channel ID<input id="channel" placeholder="C…"></label><div class="settings-actions"><button id="save" type="button">Save settings</button><button id="connect" type="button">Connect Slack</button><button id="disconnect" type="button">Disconnect</button></div><p id="redirect"></p></div></details>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
