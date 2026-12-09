@@ -28,8 +28,9 @@
       <label class="preview-label"><span class="sr-only">Message preview</span><textarea id="preview" readonly rows="4"></textarea></label>
       <button id="send" type="submit">Send to Slack <span aria-hidden="true">→</span></button>
     </form>
-    <details><summary>Slack connection</summary><div class="settings"><p>Set up your Slack app using the instructions in README, then enter its client ID and your channel ID.</p><label>Slack client ID<input id="clientId"></label><label>Channel ID<input id="channel" placeholder="C…"></label><div class="settings-actions"><button id="save" type="button">Save settings</button><button id="connect" type="button">Connect Slack</button><button id="disconnect" type="button">Disconnect</button></div><p id="redirect"></p></div></details>
+    <details><summary>Slack connection <span id="conn-state" class="pill">Not connected</span></summary><div class="settings"><p>Set up your Slack app using the instructions in README, then enter its client ID and your channel ID.</p><label>Slack client ID<input id="clientId"></label><label>Channel ID<input id="channel" placeholder="C…"></label><div class="settings-actions"><button id="save" type="button">Save settings</button><button id="connect" type="button">Connect Slack</button><button id="disconnect" type="button">Disconnect</button></div><p id="redirect"></p></div></details>
   </main>
+  <div id="toast" class="toast" role="alert" hidden><div class="toast-card"><div class="toast-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>Message sent</h2><p>Your order was posted to Slack.</p><p id="toast-detail" class="toast-detail"></p><button id="toast-close" type="button">Done</button></div></div>
   <script src="popup.js"></script>
 </body>
 </html>

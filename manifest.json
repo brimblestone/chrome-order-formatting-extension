@@ -10,8 +10,11 @@
     "identity"
   ],
   "host_permissions": [
-    "https://slack.com/*"
+    "https://slack.com/api/*"
   ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; base-uri 'none'"
+  },
   "action": {
     "default_popup": "popup.html",
     "default_icon": {
