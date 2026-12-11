@@ -78,17 +78,28 @@ The app can only post as you, only with the `chat:write` permission.
 6. Check the **Product link** and the **Message preview**.
 7. Click **Send to Slack**. When the green "Message sent" card appears, the order is in Slack. Click **Done** or press Esc to close it.
 
+Some sites, notably Ambeed, hide their prices from extensions (the price is drawn in a scrambled font). The extension still offers the pack sizes, then asks you to copy the price from the page into **Price per pack**.
+
 Always verify the name, CAS, pack, price, and link before sending. Layouts and regional prices vary by vendor, and the reader is deliberately conservative, so it leaves a field blank rather than guess. Supported vendors and parsing rules are listed in [VENDOR-RULES.md](VENDOR-RULES.md).
 
 Sending the exact same order twice in a row is blocked. Change a field, such as the quantity, if you really mean to send another.
 
 ## 6. Update the extension
 
-1. Get the latest files: run `git pull` in the folder, or download the ZIP again and replace the old files.
-2. Open `chrome://extensions` and click the circular **Reload** arrow on the extension's card.
-3. If Chrome asks you to approve new permissions, accept them. If the extension appears disabled, switch it back on.
+Chrome does not update unpacked extensions automatically, so each person updates their own copy when a new version is released. Check the version number on the extension's card in `chrome://extensions` against the latest `version` in [manifest.json](manifest.json) on GitHub.
 
-Your Slack connection and settings are kept.
+**If you installed with `git clone`:**
+
+1. Open a terminal in the extension folder and run `git pull`.
+2. Open `chrome://extensions` and click the circular **Reload** arrow on the extension's card.
+
+**If you downloaded a ZIP:**
+
+1. On GitHub, choose **Code → Download ZIP** and unzip it.
+2. Copy the new files over the old folder, keeping the same folder location. If the folder path changes, the extension ID and redirect URL change too (see [Set up Slack](#3-set-up-slack-one-time)).
+3. Click **Reload** on the extension's card in `chrome://extensions`.
+
+If Chrome asks you to approve new permissions, accept them. If the extension appears disabled, switch it back on. Your Slack connection and settings are kept. Maintainers: bump `version` in `manifest.json` with each change so people can tell whether they are current.
 
 ## 7. Disconnect or remove
 

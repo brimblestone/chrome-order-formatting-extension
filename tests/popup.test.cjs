@@ -88,3 +88,18 @@ test('escapes Slack control sequences and revokes the token on disconnect', asyn
   assert.equal(sent[1].url,'https://slack.com/api/auth.revoke');
   assert.equal(data.token,undefined);
 });
+
+test('choosing a pack without a readable price prompts for manual entry', async () => {
+  const elements = {};
+  const make = id => ({id,value:'',textContent:'',hidden:false,disabled:false,children:[],focus(){this.focused=true},addEventListener(type,fn){this['on'+type]=fn},appendChild(child){this.children.push(child)}});
+  for (const id of ['name','cas','pack','unit','custom-unit','custom-unit-label','quantity','price','location','url','preview','status','clientId','channel','redirect','options','options-label','save','connect','disconnect','form','send','toast','toast-detail','toast-close','conn-state']) elements[id]=make(id);
+  const data={};
+  const chrome={storage:{local:{get:async keys=>Object.fromEntries(keys.map(k=>[k,data[k]])),set:async v=>Object.assign(data,v)}},identity:{getRedirectURL:()=>''},tabs:{query:async()=>[{id:1}]},scripting:{executeScript:async()=>[{result:{name:'X',cas:'53293-00-8',url:'https://www.ambeed.com/products/53293-00-8.html',packs:[{size:'5g',price:''}]}}]}};
+  vm.runInNewContext(fs.readFileSync('popup.js','utf8'),{document:{getElementById:id=>elements[id],createElement:()=>make('option')},chrome,console,setTimeout,clearTimeout});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.match(elements.options.children[0].textContent,/enter price/);
+  elements.options.value=elements.options.children[0].value; elements.options.onchange();
+  assert.equal(elements.pack.value,'5'); assert.equal(elements.price.value,'');
+  assert.equal(elements.price.focused,true);
+  assert.match(elements.status.textContent,/Copy the price/);
+});

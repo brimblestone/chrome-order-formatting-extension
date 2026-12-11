@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Chemical Order Formatter",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Review chemical orders and send them to Slack.",
   "permissions": [
     "activeTab",
