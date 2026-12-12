@@ -262,9 +262,55 @@ async function init(){
   $('location').value = saved.location || ''; $('clientId').value = saved.clientId || ''; $('channel').value = saved.channel || '';
   $('unit').value = saved.unit || ''; $('custom-unit').value = saved.customUnit || ''; updateUnit();
   $('redirect').textContent = `OAuth redirect URL: ${chrome.identity.getRedirectURL('slack')}`;
-  try { const [tab] = await chrome.tabs.query({active:true,currentWindow:true}); const [result] = await chrome.scripting.executeScript({target:{tabId:tab.id},func:readPage}); const {packs,...values}=result.result; Object.entries(values).forEach(([k,v])=>$(k).value=v); for (const pack of packs) {const option=document.createElement('option'); option.value=JSON.stringify(pack); option.textContent=pack.price ? `${pack.size} — $${pack.price}` : `${pack.size} — enter price`; $('options').appendChild(option);} $('options-label').hidden=!packs.length; status('Review the details and choose or enter the pack and price.'); } catch(e){ status('This page could not be read. Enter the details manually.','warn'); }
+  let readable = true;
+  try { const page = await readTab(); applyPage(page); status(page.packs.length ? FOUND : 'Review the details. No pack sizes found yet; waiting for the page to finish loading…'); }
+  catch { readable = false; status('This page could not be read. Enter the details manually.', 'warn'); }
   preview();
+  // Some vendors (Sigma-Aldrich, Strem) show prices a few seconds after the page loads.
+  for (let attempt = 0; readable && attempt < 8 && !packOptions().length; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    if (await reread(false)) return;
+  }
+  if (readable && !packOptions().length) status('No pack sizes were found. Enter the pack and price manually, or click Re-read page after the page finishes loading.', 'warn');
 }
+const packOptions = () => [...$('options').children].filter(option => option.value);
+async function readTab() {
+  const [tab] = await chrome.tabs.query({active:true,currentWindow:true});
+  const [result] = await chrome.scripting.executeScript({target:{tabId:tab.id},func:readPage});
+  return result.result;
+}
+// Fills blank fields and adds any packs not already listed, so a re-read never overwrites what the user typed.
+function applyPage({packs, ...values}) {
+  Object.entries(values).forEach(([k, v]) => { if (v && !$(k).value) $(k).value = v; });
+  const known = new Set(packOptions().map(option => option.value));
+  let added = 0;
+  for (const pack of packs) {
+    const value = JSON.stringify(pack);
+    if (known.has(value)) continue;
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = pack.price ? `${pack.size} — $${pack.price}` : `${pack.size} — enter price`;
+    $('options').appendChild(option);
+    added++;
+  }
+  $('options-label').hidden = !packOptions().length;
+  preview();
+  return added;
+}
+const FOUND = 'Review the details and choose or enter the pack and price.';
+let rereading = false;
+async function reread(manual) {
+  if (rereading) return false;
+  rereading = true;
+  try {
+    const added = applyPage(await readTab());
+    if (added) status(FOUND);
+    else if (manual) status('No new pack sizes found on this page yet. Scroll the page to load prices, or enter them manually.', 'warn');
+    return added > 0;
+  } catch { if (manual) status('This page could not be read. Enter the details manually.', 'warn'); return false; }
+  finally { rereading = false; }
+}
+$('reread').onclick = () => reread(true);
 $('options').onchange=()=>{ if (!$('options').value) return; const pack=JSON.parse($('options').value); const match = pack.size.match(/^(.*?)(kg|mg|g|mL|L)$/i); if (match) { const units = {kg:'kg',mg:'mg',g:'g',ml:'mL',l:'L'}; $('pack').value=match[1]; $('unit').value=units[match[2].toLowerCase()]; rememberUnit(); } else { $('pack').value=pack.size; } $('price').value=pack.price; preview(); if (!pack.price) { status('This site does not expose its price to the extension. Copy the price for this pack from the page into Price per pack.','warn'); $('price').focus?.(); } };
 function base64(bytes){return btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 async function api(method, data, token){const response=await fetch(`https://slack.com/api/${method}`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded',...(token?{Authorization:`Bearer ${token}`}:{})},body:new URLSearchParams(data)}); let json; try { json=await response.json(); } catch { throw Error(`Unexpected response from Slack (HTTP ${response.status})`); } if(!response.ok||!json.ok) throw Error(json.error || `HTTP ${response.status}`); return json;}
@@ -276,5 +322,29 @@ $('save').onclick=async()=>{try{const clientId=$('clientId').value.trim(),channe
 $('connect').onclick=async()=>{try {const clientId=$('clientId').value.trim(), channel=$('channel').value.trim(); if(!clientId) throw Error('Enter your Slack client ID first.'); validateSettings(clientId,channel,true); await chrome.storage.local.set({clientId,channel}); const verifier=base64(crypto.getRandomValues(new Uint8Array(32))); const challenge=base64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier))); const state=base64(crypto.getRandomValues(new Uint8Array(24))); const redirect=chrome.identity.getRedirectURL('slack'); const url=new URL('https://slack.com/oauth/v2/authorize'); Object.entries({client_id:clientId,user_scope:'chat:write',redirect_uri:redirect,code_challenge:challenge,code_challenge_method:'S256',state}).forEach(([k,v])=>url.searchParams.set(k,v)); const result=new URL(await chrome.identity.launchWebAuthFlow({url:url.href,interactive:true})); if(result.searchParams.get('state')!==state) throw Error('Slack authorization state did not match.'); if(result.searchParams.has('error')) throw Error(result.searchParams.get('error')); const code=result.searchParams.get('code'); if(!code) throw Error('Slack did not return an authorization code.'); const data=await api('oauth.v2.access',{client_id:clientId,code,code_verifier:verifier,redirect_uri:redirect}); if(!data.authed_user?.access_token) throw Error('Slack did not return a user token.'); await chrome.storage.local.set({token:data.authed_user.access_token,refreshToken:data.authed_user.refresh_token||'',expiresAt:data.authed_user.expires_in ? Date.now()+data.authed_user.expires_in*1000 : 0}); await setConnected(); status('Slack connected.','ok');}catch(e){status(/user did not approve|canceled|cancelled/i.test(e.message)?'Slack sign-in was cancelled.':`Connection failed: ${e.message}`,'error');}};
 $('disconnect').onclick=async()=>{const {token}=await chrome.storage.local.get(['token']); let revoked=false; if(token){try{await api('auth.revoke',{},token); revoked=true;}catch{}} await chrome.storage.local.remove(['token','refreshToken','expiresAt']); lastSent=''; await setConnected(); status(token && !revoked ? 'Local Slack credentials removed, but Slack could not confirm the token was revoked.' : 'Slack disconnected from this extension.', token && !revoked ? 'error' : 'info');};
 $('form').onsubmit=async event=>{event.preventDefault(); const button=$('send'); if(button.disabled) return; button.disabled=true; try {let {token,refreshToken,expiresAt,clientId,channel}=await chrome.storage.local.get(['token','refreshToken','expiresAt','clientId','channel']); if(!token||!channel) throw Error('Connect Slack and save a channel ID first.'); let link; try { link=new URL($('url').value.trim()); } catch { link=null; } if(!link||!/^https?:$/.test(link.protocol)) throw Error('Product link must start with http:// or https://.'); if(link.username||link.password) throw Error('Product link must not contain a username or password.'); const text=message(); if(text===lastSent) throw Error('This exact order was already sent. Change a field to send another.'); if(expiresAt && Date.now()>expiresAt-60000){if(!refreshToken) throw Error('Slack authorization expired; reconnect.'); const refreshed=await api('oauth.v2.access',{grant_type:'refresh_token',refresh_token:refreshToken,client_id:clientId}); const user=refreshed.authed_user || refreshed; token=user.access_token; if(!token) throw Error('Slack did not return a refreshed token; reconnect.'); await chrome.storage.local.set({token,refreshToken:user.refresh_token||refreshToken,expiresAt:user.expires_in?Date.now()+user.expires_in*1000:0});} await api('chat.postMessage',{channel,text:slackEscape(text)},token); lastSent=text; await chrome.storage.local.set({location:$('location').value.trim()}); status('Order sent to Slack.','ok'); showToast(`${$('name').value.trim()} · ${$('quantity').value} × ${$('pack').value.trim()}${$('unit').value==='other'?$('custom-unit').value.trim():$('unit').value} → channel ${channel}`);}catch(e){ if(AUTH_ERRORS.includes(e.message)){await chrome.storage.local.remove(['token','refreshToken','expiresAt']); await setConnected(); status('Slack no longer accepts this connection. Open Slack connection and reconnect.','error');} else status(`Could not send: ${FRIENDLY[e.message]||e.message}`,'error');}finally{button.disabled=false;}};
+const VERSION_URL = 'https://raw.githubusercontent.com/brimblestone/chrome-order-formatting-extension/main/manifest.json';
+const VERSION_RE = /^\d+(?:\.\d+){0,3}$/;
+const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; };
+// Shows the installed version and, at most once a day, checks GitHub for a newer one. Sends no user data and fails silently.
+async function checkUpdate() {
+  const current = chrome.runtime?.getManifest?.().version;
+  if (!current) return;
+  $('version').textContent = `v${current}`;
+  try {
+    let {updateCheck} = await chrome.storage.local.get(['updateCheck']);
+    if (!updateCheck || Date.now() - updateCheck.at > 86400000) {
+      const response = await fetch(VERSION_URL, {cache: 'no-store'});
+      const latest = (await response.json()).version;
+      if (!response.ok || !VERSION_RE.test(latest)) return;
+      updateCheck = {at: Date.now(), latest};
+      await chrome.storage.local.set({updateCheck});
+    }
+    if (VERSION_RE.test(updateCheck.latest) && newer(updateCheck.latest, current)) {
+      $('update').textContent = `Version ${updateCheck.latest} is available — see how to update`;
+      $('update').hidden = false;
+    }
+  } catch {}
+}
+checkUpdate();
 setConnected();
 init();

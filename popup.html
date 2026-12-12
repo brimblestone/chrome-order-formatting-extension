@@ -12,7 +12,9 @@
       <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M9 6h14v20H9z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M13 12h6M13 16h6M13 20h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></div>
       <div><h1>Chemical order</h1><p class="subtitle">Review details before sending</p></div>
     </header>
+    <a id="update" class="update" href="https://github.com/brimblestone/chrome-order-formatting-extension#6-update-the-extension" target="_blank" rel="noopener noreferrer" hidden></a>
     <p id="status" role="status">Reading page…</p>
+    <button id="reread" class="linkish" type="button">↻ Re-read page</button>
     <form id="form">
       <div class="section-heading"><h2>Product details</h2><span>REQUIRED</span></div>
       <label>Chemical name<input id="name" required></label>
@@ -29,6 +31,7 @@
       <button id="send" type="submit">Send to Slack <span aria-hidden="true">→</span></button>
     </form>
     <details><summary>Slack connection <span id="conn-state" class="pill">Not connected</span></summary><div class="settings"><p>Set up your Slack app using the instructions in README, then enter its client ID and your channel ID.</p><label>Slack client ID<input id="clientId"></label><label>Channel ID<input id="channel" placeholder="C…"></label><div class="settings-actions"><button id="save" type="button">Save settings</button><button id="connect" type="button">Connect Slack</button><button id="disconnect" type="button">Disconnect</button></div><p id="redirect"></p></div></details>
+    <footer class="footer"><span id="version"></span></footer>
   </main>
   <div id="toast" class="toast" role="alert" hidden><div class="toast-card"><div class="toast-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>Message sent</h2><p>Your order was posted to Slack.</p><p id="toast-detail" class="toast-detail"></p><button id="toast-close" type="button">Done</button></div></div>
   <script src="popup.js"></script>

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Chemical Order Formatter",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Review chemical orders and send them to Slack.",
   "permissions": [
     "activeTab",
@@ -10,7 +10,8 @@
     "identity"
   ],
   "host_permissions": [
-    "https://slack.com/api/*"
+    "https://slack.com/api/*",
+    "https://raw.githubusercontent.com/brimblestone/chrome-order-formatting-extension/main/manifest.json"
   ],
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'; base-uri 'none'"

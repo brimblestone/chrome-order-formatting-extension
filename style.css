@@ -30,6 +30,14 @@ h1 { font-size: 20px; letter-spacing: -.025em; line-height: 1.15; margin: 0; fon
 #status.error { background: var(--err-bg); border-left-color: var(--err); color: #7a1912; }
 #status.warn { background: #fff1d6; border-left-color: #c77b00; color: #6b4300; }
 
+.update { display: block; margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 650; text-decoration: none; }
+.update[hidden] { display: none; }
+.update:hover { background: #45422f; text-decoration: underline; }
+.footer { margin-top: 14px; text-align: right; font-size: 10px; color: var(--muted); }
+
+.linkish { display: block; margin: -10px 0 14px auto; padding: 2px 4px; background: none; font-size: 11px; font-weight: 650; color: var(--muted); text-decoration: underline; }
+.linkish:hover { color: var(--ink); }
+
 form { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px 16px 4px; box-shadow: 0 1px 2px rgba(41, 39, 30, .06); }
 .section-heading { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 12px; }
 .section-heading h2 { font-size: 14px; margin: 0; font-weight: 700; }

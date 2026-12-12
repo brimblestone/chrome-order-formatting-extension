@@ -6,7 +6,7 @@ const vm = require('node:vm');
 test('review form previews and sends a selected pack without a network call', async () => {
   const elements = {};
   const make = id => ({id,value:'',textContent:'',hidden:false,disabled:false,children:[],focus(){},addEventListener(type,fn){this['on'+type]=fn},appendChild(child){this.children.push(child)}});
-  for (const id of ['name','cas','pack','unit','custom-unit','custom-unit-label','quantity','price','location','url','preview','status','clientId','channel','redirect','options','options-label','save','connect','disconnect','form','send','toast','toast-detail','toast-close','conn-state']) elements[id]=make(id);
+  for (const id of ['name','cas','pack','unit','custom-unit','custom-unit-label','quantity','price','location','url','preview','status','clientId','channel','redirect','options','options-label','save','connect','disconnect','form','send','toast','toast-detail','toast-close','conn-state','version','update','reread']) elements[id]=make(id);
   elements.quantity.value='1';
   const data={token:'test-token',channel:'C123',location:'Lab shelf'};
   const sent=[];
@@ -49,7 +49,7 @@ test('review form previews and sends a selected pack without a network call', as
 test('remembers a chosen unit and supports a custom unit', async () => {
   const elements = {};
   const make = id => ({id,value:'',textContent:'',hidden:false,disabled:false,children:[],focus(){},addEventListener(type,fn){this['on'+type]=fn},appendChild(child){this.children.push(child)}});
-  for (const id of ['name','cas','pack','unit','custom-unit','custom-unit-label','quantity','price','location','url','preview','status','clientId','channel','redirect','options','options-label','save','connect','disconnect','form','send','toast','toast-detail','toast-close','conn-state']) elements[id]=make(id);
+  for (const id of ['name','cas','pack','unit','custom-unit','custom-unit-label','quantity','price','location','url','preview','status','clientId','channel','redirect','options','options-label','save','connect','disconnect','form','send','toast','toast-detail','toast-close','conn-state','version','update','reread']) elements[id]=make(id);
   const data={unit:'mL'};
   const chrome={storage:{local:{get:async keys=>Object.fromEntries(keys.map(k=>[k,data[k]])),set:async values=>Object.assign(data,values)}},identity:{getRedirectURL:()=>''},tabs:{query:async()=>{throw Error('unavailable')}}};
   const context={document:{getElementById:id=>elements[id]},chrome,console,setTimeout,clearTimeout};
@@ -67,7 +67,7 @@ test('remembers a chosen unit and supports a custom unit', async () => {
 test('escapes Slack control sequences and revokes the token on disconnect', async () => {
   const elements = {};
   const make = id => ({id,value:'',textContent:'',hidden:false,disabled:false,children:[],focus(){},addEventListener(type,fn){this['on'+type]=fn},appendChild(child){this.children.push(child)}});
-  for (const id of ['name','cas','pack','unit','custom-unit','custom-unit-label','quantity','price','location','url','preview','status','clientId','channel','redirect','options','options-label','save','connect','disconnect','form','send','toast','toast-detail','toast-close','conn-state']) elements[id]=make(id);
+  for (const id of ['name','cas','pack','unit','custom-unit','custom-unit-label','quantity','price','location','url','preview','status','clientId','channel','redirect','options','options-label','save','connect','disconnect','form','send','toast','toast-detail','toast-close','conn-state','version','update','reread']) elements[id]=make(id);
   const data={token:'test-token',channel:'C123'};
   const sent=[];
   const chrome={storage:{local:{get:async keys=>Object.fromEntries(keys.map(k=>[k,data[k]])),set:async values=>Object.assign(data,values),remove:async keys=>keys.forEach(k=>delete data[k])}},identity:{getRedirectURL:()=>''},tabs:{query:async()=>{throw Error('unavailable')}}};
@@ -92,7 +92,7 @@ test('escapes Slack control sequences and revokes the token on disconnect', asyn
 test('choosing a pack without a readable price prompts for manual entry', async () => {
   const elements = {};
   const make = id => ({id,value:'',textContent:'',hidden:false,disabled:false,children:[],focus(){this.focused=true},addEventListener(type,fn){this['on'+type]=fn},appendChild(child){this.children.push(child)}});
-  for (const id of ['name','cas','pack','unit','custom-unit','custom-unit-label','quantity','price','location','url','preview','status','clientId','channel','redirect','options','options-label','save','connect','disconnect','form','send','toast','toast-detail','toast-close','conn-state']) elements[id]=make(id);
+  for (const id of ['name','cas','pack','unit','custom-unit','custom-unit-label','quantity','price','location','url','preview','status','clientId','channel','redirect','options','options-label','save','connect','disconnect','form','send','toast','toast-detail','toast-close','conn-state','version','update','reread']) elements[id]=make(id);
   const data={};
   const chrome={storage:{local:{get:async keys=>Object.fromEntries(keys.map(k=>[k,data[k]])),set:async v=>Object.assign(data,v)}},identity:{getRedirectURL:()=>''},tabs:{query:async()=>[{id:1}]},scripting:{executeScript:async()=>[{result:{name:'X',cas:'53293-00-8',url:'https://www.ambeed.com/products/53293-00-8.html',packs:[{size:'5g',price:''}]}}]}};
   vm.runInNewContext(fs.readFileSync('popup.js','utf8'),{document:{getElementById:id=>elements[id],createElement:()=>make('option')},chrome,console,setTimeout,clearTimeout});
@@ -102,4 +102,46 @@ test('choosing a pack without a readable price prompts for manual entry', async 
   assert.equal(elements.pack.value,'5'); assert.equal(elements.price.value,'');
   assert.equal(elements.price.focused,true);
   assert.match(elements.status.textContent,/Copy the price/);
+});
+
+test('shows the version and an update notice only when GitHub has a newer one', async () => {
+  const run = async (installed, latest) => {
+    const elements = {};
+    const make = id => ({id,value:'',textContent:'',hidden:id==='update',disabled:false,children:[],focus(){},addEventListener(type,fn){this['on'+type]=fn},appendChild(child){this.children.push(child)}});
+    for (const id of ['name','cas','pack','unit','custom-unit','custom-unit-label','quantity','price','location','url','preview','status','clientId','channel','redirect','options','options-label','save','connect','disconnect','form','send','toast','toast-detail','toast-close','conn-state','version','update','reread']) elements[id]=make(id);
+    const data={}; const urls=[];
+    const chrome={runtime:{getManifest:()=>({version:installed})},storage:{local:{get:async keys=>Object.fromEntries(keys.map(k=>[k,data[k]])),set:async v=>Object.assign(data,v)}},identity:{getRedirectURL:()=>''},tabs:{query:async()=>{throw Error('x')}}};
+    const fetch=async url=>{urls.push(url);return {ok:true,json:async()=>({version:latest})}};
+    vm.runInNewContext(fs.readFileSync('popup.js','utf8'),{document:{getElementById:id=>elements[id]},chrome,fetch,URLSearchParams,URL,console,setTimeout,clearTimeout,Date});
+    await new Promise(resolve=>setTimeout(resolve,20));
+    return {elements,data,urls};
+  };
+  let r = await run('1.0.1','1.0.2');
+  assert.equal(r.elements.version.textContent,'v1.0.1');
+  assert.equal(r.elements.update.hidden,false);
+  assert.match(r.elements.update.textContent,/1\.0\.2/);
+  assert.match(r.urls[0],/^https:\/\/raw\.githubusercontent\.com\//);
+  r = await run('1.0.10','1.0.9');
+  assert.equal(r.elements.update.hidden,true);
+  r = await run('1.0.1','<script>');
+  assert.equal(r.elements.update.hidden,true);
+  assert.equal(r.data.updateCheck,undefined);
+});
+
+test('keeps re-reading a slow page until packs appear without overwriting user edits', async () => {
+  const elements = {};
+  const make = id => ({id,value:'',textContent:'',hidden:false,disabled:false,children:[],focus(){},addEventListener(type,fn){this['on'+type]=fn},appendChild(child){this.children.push(child)}});
+  for (const id of ['name','cas','pack','unit','custom-unit','custom-unit-label','quantity','price','location','url','preview','status','clientId','channel','redirect','options','options-label','save','connect','disconnect','form','send','toast','toast-detail','toast-close','conn-state','version','update','reread']) elements[id]=make(id);
+  const data={}; let reads=0;
+  const chrome={storage:{local:{get:async keys=>Object.fromEntries(keys.map(k=>[k,data[k]])),set:async v=>Object.assign(data,v)}},identity:{getRedirectURL:()=>''},tabs:{query:async()=>[{id:1}]},scripting:{executeScript:async()=>{reads++; if(reads===1) elements.name.value='Typed by user'; return [{result:{name:'Page name',cas:'1-1-1',url:'https://v.example/p',packs:reads<3?[]:[{size:'10g',price:'12'}]}}];}}};
+  vm.runInNewContext(fs.readFileSync('popup.js','utf8'),{document:{getElementById:id=>elements[id],createElement:()=>make('option')},chrome,console,setTimeout:fn=>setImmediate(fn),clearTimeout});
+  for (let i=0;i<20;i++) await new Promise(resolve=>setImmediate(resolve));
+  assert.ok(reads>=3);
+  assert.equal(elements.options.children.length,1);
+  assert.equal(elements['options-label'].hidden,false);
+  assert.equal(elements.name.value,'Typed by user');
+  assert.equal(elements.status.textContent,'Review the details and choose or enter the pack and price.');
+  elements.reread.onclick();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(elements.options.children.length,1);
 });

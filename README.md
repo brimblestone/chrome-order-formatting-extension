@@ -120,6 +120,7 @@ If Chrome asks you to approve new permissions, accept them. If the extension app
 | "The Slack app is missing the chat:write user scope." | Add `chat:write` under **User Token Scopes**, then disconnect and reconnect. |
 | "Slack is rate limiting requests." | Wait a minute and try again. |
 | "This page could not be read. Enter the details manually." | The page is a Chrome internal page, still loading, or not readable. Fill the fields yourself. |
+| Pack sizes or prices appear a few seconds late, or not at all | Sigma-Aldrich and Strem load prices after the page opens. The popup re-checks for about 12 seconds; click **Re-read page** after the page finishes loading (scrolling can help). Some vendors, such as BLD Pharm, hide prices until you sign in, and Cloudflare-protected sites (AA Blocks, AK Scientific) may not show a page at all until the browser check passes. |
 | Fields are blank or no pack list appears | The vendor or page layout is not supported, or the page is a search results page. Fill the fields yourself. |
 | "This exact order was already sent." | Change a field if you want to send another order. |
 | Extension missing after moving the folder | Chrome lost the folder. Load it again under **Load unpacked**, and add the new redirect URL to the Slack app. |
